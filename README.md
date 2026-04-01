@@ -23,4 +23,4 @@ Um sistema web completo desenvolvido para otimizar o fluxo de recrutamento. Ele 
 
 1. Clone este repositório:
    ```bash
-   git clone [https://github.com/SEU_USUARIO/sistema-triagem-curriculos.git](https://github.com/SEU_USUARIO/sistema-triagem-curriculos.git)
+   git clone [https://github.com/Guilhermebarb/sistema-triagem-curriculos.git]
