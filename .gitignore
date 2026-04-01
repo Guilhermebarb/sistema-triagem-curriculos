@@ -1,0 +1,18 @@
+# Ignora o ambiente virtual do Python
+venv/
+env/
+
+# Ignora os arquivos cacheados do Python
+__pycache__/
+*.pyc
+
+# Ignora o banco de dados (muito importante!)
+*.db
+*.sqlite3
+
+# Ignora a pasta onde os PDFs dos candidatos são salvos (muito importante!)
+static/uploads/
+uploads/
+
+# Ignora variáveis de ambiente (se você usar no futuro)
+.env

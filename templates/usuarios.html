@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Usuários - RH System</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>RH <span>System</span></h2>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="/">Painel de Currículos</a></li>
+                    <li><a href="/setores">Gerenciar Setores</a></li>
+                    <li><a href="/usuarios" class="active">Gerenciar Usuários</a></li>
+                </ul>
+            </nav>
+            <div style="margin-top: auto; padding: 20px 0; text-align: center;">
+                <a href="/logout" style="color: #ef4444; text-decoration: none; font-weight: bold;">Sair do Sistema</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header>
+                <h1>Gerenciar Usuários</h1>
+                <p>Cadastre quem poderá acessar o sistema de triagem.</p>
+            </header>
+
+            <div class="grid-container">
+                <section class="card">
+                    <h3>Cadastrar Novo Usuário</h3>
+                    <div class="form-group">
+                        <label>Nome Completo:</label>
+                        <input type="text" id="novo-nome" class="form-control" placeholder="Ex: Maria Souza">
+                    </div>
+                    <div class="form-group">
+                        <label>E-mail Corporativo:</label>
+                        <input type="email" id="novo-email" class="form-control" placeholder="maria@focus.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Senha Provisória:</label>
+                        <input type="password" id="nova-senha" class="form-control" placeholder="Digite uma senha">
+                    </div>
+                    <button id="btn-salvar-usuario" class="btn btn-primary w-100">Criar Usuário</button>
+                </section>
+
+                <section class="card">
+                    <h3>Usuários com Acesso</h3>
+                    <div class="table-responsive">
+                        <table class="data-table" id="tabela-usuarios">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>E-mail</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="3" style="text-align: center;">Carregando usuários...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnSalvar = document.getElementById('btn-salvar-usuario');
+            const tbodyUsuarios = document.querySelector('#tabela-usuarios tbody');
+
+            window.carregarUsuarios = async function () {
+                try {
+                    const response = await fetch('/api/usuarios');
+                    const usuarios = await response.json();
+                    tbodyUsuarios.innerHTML = '';
+
+                    usuarios.forEach(user => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>${user.nome}</strong></td>
+                            <td>${user.email}</td>
+                            <td>
+                                <button class="btn btn-sm" style="background: #ef4444; color: white; border: none;" onclick="excluirUsuario(${user.id}, '${user.nome}')">Remover Acesso</button>
+                            </td>
+                        `;
+                        tbodyUsuarios.appendChild(tr);
+                    });
+                } catch (error) {
+                    tbodyUsuarios.innerHTML = '<tr><td colspan="3" style="color: red; text-align: center;">Erro ao carregar os dados.</td></tr>';
+                }
+            }
+
+            window.excluirUsuario = async function (id, nome) {
+                if (confirm(`Tem certeza que deseja remover o acesso de "${nome}"?`)) {
+                    try {
+                        const response = await fetch(`/api/usuarios/${id}`, { method: 'DELETE' });
+                        const result = await response.json();
+                        if (response.ok) {
+                            carregarUsuarios();
+                        } else {
+                            alert(result.erro);
+                        }
+                    } catch (error) {
+                        alert('Falha na comunicação com o servidor.');
+                    }
+                }
+            }
+
+            btnSalvar.addEventListener('click', async () => {
+                const nome = document.getElementById('novo-nome').value.trim();
+                const email = document.getElementById('novo-email').value.trim();
+                const senha = document.getElementById('nova-senha').value.trim();
+
+                if (!nome || !email || !senha) { alert('Preencha todos os campos.'); return; }
+
+                btnSalvar.innerText = 'Salvando...';
+                btnSalvar.disabled = true;
+
+                try {
+                    const response = await fetch('/api/usuarios', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nome, email, senha })
+                    });
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        document.getElementById('novo-nome').value = '';
+                        document.getElementById('novo-email').value = '';
+                        document.getElementById('nova-senha').value = '';
+                        carregarUsuarios();
+                        alert('Usuário cadastrado com sucesso!');
+                    } else {
+                        alert(`Erro: ${result.erro}`);
+                    }
+                } finally {
+                    btnSalvar.innerText = 'Criar Usuário';
+                    btnSalvar.disabled = false;
+                }
+            });
+
+            carregarUsuarios();
+        });
+    </script>
+</body>
+
+</html>

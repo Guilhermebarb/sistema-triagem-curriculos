@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Setores - RH System</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>RH <span>System</span></h2>
+            </div>
+            <nav>
+                <ul>
+                    <li><a href="/" class="active">Painel de Currículos</a></li>
+                    <li><a href="/setores">Gerenciar Setores</a></li>
+                    <li><a href="/usuarios">Gerenciar Usuários</a></li>
+                </ul>
+            </nav>
+            <div style="margin-top: auto; padding: 20px 0; text-align: center;">
+                <a href="/logout" style="color: #ef4444; text-decoration: none; font-weight: bold;">Sair do Sistema</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header>
+                <h1>Gerenciar Setores</h1>
+                <p>Adicione ou visualize os setores disponíveis para triagem de currículos.</p>
+            </header>
+
+            <div class="grid-container">
+                <section class="card">
+                    <h3>Cadastrar Novo Setor</h3>
+                    <div class="form-group">
+                        <label for="novo-setor">Nome do Setor:</label>
+                        <input type="text" id="novo-setor" class="form-control"
+                            placeholder="Ex: Manutenção, Síndico Profissional...">
+                    </div>
+                    <button id="btn-salvar-setor" class="btn btn-primary w-100">Salvar Setor</button>
+                </section>
+
+                <section class="card">
+                    <h3>Setores Cadastrados</h3>
+                    <div class="table-responsive">
+                        <table class="data-table" id="tabela-setores">
+                            <thead>
+                                <tr>
+                                    <th>Nome do Setor</th>
+                                    <th>Identificador (Sistema)</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="2" style="text-align: center;">Carregando setores...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnSalvar = document.getElementById('btn-salvar-setor');
+            const inputNovoSetor = document.getElementById('novo-setor');
+            const tbodySetores = document.querySelector('#tabela-setores tbody');
+
+            // Função para carregar os setores na tabela
+            window.carregarSetores = async function () {
+                try {
+                    const response = await fetch('/api/setores');
+                    const setores = await response.json();
+
+                    tbodySetores.innerHTML = '';
+
+                    setores.forEach(setor => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>${setor.nome}</strong></td>
+                            <td><span class="badge" style="background: #e2e8f0; color: #475569;">${setor.slug}</span></td>
+                            <td>
+                                <button class="btn btn-sm btn-outline" onclick="editarSetor(${setor.id}, '${setor.nome}')">Editar</button>
+                                <button class="btn btn-sm" style="background: #ef4444; color: white; border: none; margin-left: 5px;" onclick="excluirSetor(${setor.id}, '${setor.nome}')">Excluir</button>
+                            </td>
+                        `;
+                        tbodySetores.appendChild(tr);
+                    });
+                } catch (error) {
+                    console.error('Erro ao carregar setores:', error);
+                    tbodySetores.innerHTML = '<tr><td colspan="3" style="color: red; text-align: center;">Erro ao carregar os dados.</td></tr>';
+                }
+            }
+
+            // Função para Editar um setor
+            window.editarSetor = async function (id, nomeAtual) {
+                const novoNome = prompt("Digite o novo nome para o setor:", nomeAtual);
+
+                if (novoNome && novoNome.trim() !== "" && novoNome !== nomeAtual) {
+                    try {
+                        const response = await fetch(`/api/setores/${id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ nome: novoNome.trim() })
+                        });
+                        const result = await response.json();
+
+                        if (response.ok) {
+                            carregarSetores(); // Atualiza a tabela na hora
+                        } else {
+                            alert(`Erro: ${result.erro}`);
+                        }
+                    } catch (error) {
+                        alert('Falha na comunicação com o servidor.');
+                    }
+                }
+            }
+
+            // Função para Excluir um setor
+            window.excluirSetor = async function (id, nome) {
+                if (confirm(`Atenção: Tem certeza que deseja excluir o setor "${nome}"?`)) {
+                    try {
+                        const response = await fetch(`/api/setores/${id}`, { method: 'DELETE' });
+                        if (response.ok) {
+                            carregarSetores(); // Atualiza a tabela na hora
+                        } else {
+                            alert('Erro ao excluir setor.');
+                        }
+                    } catch (error) {
+                        alert('Falha na comunicação com o servidor.');
+                    }
+                }
+            }
+
+            // Evento para salvar novo setor
+            btnSalvar.addEventListener('click', async () => {
+                const nome = inputNovoSetor.value.trim();
+                if (!nome) { alert('Digite o nome do setor.'); return; }
+
+                btnSalvar.innerText = 'Salvando...';
+                btnSalvar.disabled = true;
+
+                try {
+                    const response = await fetch('/api/setores', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ nome: nome })
+                    });
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        inputNovoSetor.value = '';
+                        carregarSetores();
+                    } else {
+                        alert(`Erro: ${result.erro}`);
+                    }
+                } finally {
+                    btnSalvar.innerText = 'Salvar Setor';
+                    btnSalvar.disabled = false;
+                }
+            });
+
+            // Inicia carregando a tabela
+            carregarSetores();
+        });
+    </script>
+</body>
+
+</html>
