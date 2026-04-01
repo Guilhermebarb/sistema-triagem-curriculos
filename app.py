@@ -150,9 +150,9 @@ def ver_pdf(id_curriculo):
     
     if resultado:
         caminho_absoluto = os.path.abspath(resultado[0])
-        # O segredo está aqui: as_attachment=False obriga o navegador a desenhar o PDF na tela
+        # as_attachment=False avisa o navegador para abrir na aba e NÃO baixar
         return send_file(caminho_absoluto, mimetype='application/pdf', as_attachment=False)
-    return "Currículo não encontrado", 404
+    return "Arquivo não encontrado", 404
 
     # Rota para renderizar o Dashboard (Painel de Currículos)
 @app.route('/')
@@ -311,23 +311,6 @@ def api_buscar():
         })
 
     return jsonify(resultados)
-
-@app.route('/ver_pdf/<int:id_curriculo>')
-def ver_pdf(id_curriculo):
-    if 'usuario_id' not in session:
-        return redirect(url_for('login'))
-        
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("SELECT caminho_arquivo FROM curriculos WHERE id = ?", (id_curriculo,))
-    resultado = cursor.fetchone()
-    conn.close()
-    
-    if resultado:
-        caminho_absoluto = os.path.abspath(resultado[0])
-        # O as_attachment=False é o que FORÇA abrir na aba em vez de baixar
-        return send_file(caminho_absoluto, mimetype='application/pdf', as_attachment=False)
-    return "Arquivo não encontrado", 404
 
 # NOVA ROTA: Renderiza a tela de Gerenciar Setores
 @app.route('/setores')
